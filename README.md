@@ -1,0 +1,68 @@
+# AT_ONTOLOGY_INTERSECTION
+
+Сервис пересечения онтологий для построения обобщённой онтологии
+направления/специальности подготовки.
+
+## Возможности
+
+- Настройки по модели онтологии: типы вершин и связей, необязательный тип
+  иерархической связи.
+- Предпросмотр результата пересечения 2+ совместимых онтологий без записи в БД
+  (`POST /api/preview/`).
+- Выбор свойств для сопоставления при запуске (`property_selection`) —
+  значения выбранных свойств учитываются в Similarity Flooding через
+  `profile_text`.
+- Два режима: с иерархией (дерево + контекст родителя/детей) и без иерархии
+  (плоские таблицы, σ⁰ по label/profile).
+- Сохранение результата как отдельной онтологии `AT-ONTOLOGY` (публичной или
+  личной) в одной транзакции (`POST /api/save/`).
+- Аутентификация через `AT_USER_NG` (`AuthWorker`), компонент `at_queue`
+  `ATOntologyIntersection`.
+
+## Требования
+
+- Python 3.12, Poetry.
+- RabbitMQ и запущенный `at_queue` (для полноценного запуска).
+- `AT_USER_NG` (`AuthWorker`) для авторизации.
+- Общая онтологическая БД `AT-ONTOLOGY` (SQLite локально, PostgreSQL в
+  production); служебная БД `default` для настроек моделей.
+
+## Переменные окружения
+
+Полный список и безопасные значения — в `.env.sample`:
+
+- `DB_*` — служебная БД Django (`default`), по умолчанию
+  `at_ontology_intersection.sqlite3`;
+- `ONTOLOGY_DB_*` — общая онтологическая БД (`ontology`);
+- `AT_ONTOLOGY_INTERSECTION_HOST`, `AT_ONTOLOGY_INTERSECTION_PORT` — адрес сервера
+  (CLI: `--server-host`, `--server-port`);
+- `RABBITMQ_*` — подключение к RabbitMQ / `at_queue`;
+- `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CORS_*`;
+- `DJANGO_SUPERUSER_*` — суперпользователь Django при старте.
+
+Приоритет: CLI > переменные окружения > `.env` > значения по умолчанию.
+
+## Запуск и проверка
+
+```bash
+poetry install
+cp .env.sample .env
+poetry run python -m at_ontology_intersection
+```
+
+Проверка:
+
+```bash
+poetry run python manage.py check
+poetry run python manage.py test at_ontology_intersection.apps.union.tests
+```
+
+> Зависимость `at-ontology-similarity` подключается как git-пакет; до
+> публикации репозитория пакета в локальной разработке допустима временная
+> editable-установка `pip install --no-deps -e ../AT_ONTOLOGY_SIMILARITY`.
+
+## Режим связей пересечения
+
+- `POST /api/preview/` и `POST /api/save/` принимают `intersection_edge_mode`:
+  `induced` (по умолчанию — все связи между общими вершинами) или `common`
+  (только связи, присутствующие в обеих онтологиях).
