@@ -51,6 +51,7 @@
 poetry install
 cp .env.sample .env
 poetry run python -m at_ontology_intersection
+poetry run python -m at_ontology_intersection call_command <command> [args]   # Django management-команда без запуска сервера
 ```
 
 Проверка:
